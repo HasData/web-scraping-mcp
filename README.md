@@ -2,7 +2,7 @@
 
 <!-- mcp-name: com.hasdata/web-scraping -->
 
-A hosted [Web Scraping MCP server](https://hasdata.com/mcp/web-scraping?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp&utm_content=readme-intro) that gives Claude, Cursor, Windsurf and any other MCP client one read-only tool for fetching any public web page. It goes out through managed proxies, renders JavaScript when a page needs it, and returns clean markdown, plain text, raw HTML or structured JSON, with nothing to host and no browser in your stack.
+A hosted [Web Scraping MCP server](https://hasdata.com/mcp/web-scraping?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp&utm_content=readme-intro) that gives Claude, Cursor, Windsurf and any other MCP client tools for fetching any public web page, listing the pages of a website and crawling it. It goes out through managed proxies, renders JavaScript when a page needs it, and returns clean markdown, plain text, raw HTML or structured JSON, with nothing to host and no browser in your stack.
 
 This is the fallback for sites with no dedicated API. When a site does have one in the [HasData catalogue](https://docs.hasdata.com/mcp-server?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp), that tool returns parsed fields and this one returns a page.
 
@@ -15,7 +15,7 @@ https://mcp.hasdata.com/mcp?apis=web_scraping
 [![Glama score](https://glama.ai/mcp/servers/HasData/web-scraping-mcp/badges/score.svg)](https://glama.ai/mcp/servers/HasData/web-scraping-mcp)
 [![tool contract](https://github.com/HasData/web-scraping-mcp/actions/workflows/contract.yml/badge.svg)](https://github.com/HasData/web-scraping-mcp/actions/workflows/contract.yml)
 [![MCP](https://img.shields.io/badge/MCP-remote%20%7C%20streamable%20HTTP-6366f1?style=flat-square)](https://mcp.hasdata.com/mcp?apis=web_scraping)
-[![Tools](https://img.shields.io/badge/tools-1-10b981?style=flat-square)](#tools)
+[![Tools](https://img.shields.io/badge/tools-5-10b981?style=flat-square)](#tools)
 - [Prompts and resources](#prompts-and-resources)
 [![npm](https://img.shields.io/npm/v/@hasdata/web-scraping-mcp?style=flat-square&logo=npm&label=npm&color=cb3837)](https://www.npmjs.com/package/@hasdata/web-scraping-mcp)
 [![PyPI](https://img.shields.io/pypi/v/hasdata-web-scraping-mcp?style=flat-square&logo=pypi&logoColor=white&label=PyPI&color=3775a9)](https://pypi.org/project/hasdata-web-scraping-mcp/)
@@ -161,16 +161,22 @@ For Python instead of Node, swap the launcher for the PyPI package, which `uvx` 
 - This page loads its content with JavaScript, so render it and wait for the results list before reading.
 - Fetch this page through a German residential proxy and tell me whether the pricing differs.
 - Take a screenshot of this page.
+- Find the pricing and docs pages of this website.
+- Crawl the blog of this site, up to 20 posts, and summarise what they write about.
 
-One call answers each of these. What changes between them is how much of the browser you asked for, and that is what the call costs.
+One call answers each of the first six. What changes between them is how much of the browser you asked for, and that is what the call costs. The last two use the map and the crawl.
 
 ## Tools
 
 | Tool | What it returns |
 | --- | --- |
 | `hasdata_web_scraping_web_scraping_scrapeWebPage` | HTML, text, markdown, and/or JSON along with status code, extracted emails and links, CSS-selector extractions, and AI-structured fields per schema. 1 credit a call for a plain fetch, 10 with JS rendering |
+| `hasdata_web_scraping_map_mapWebsite` | The URLs of a website, from its robots.txt, sitemaps and the links of the page you pass. No page content. 10 credits a call, plus the pages it opens when you set `maxDepth` |
+| `hasdata_web_scraping_crawl_startCrawl` | A crawl id, at once. The crawl then follows links on the same site in the background. Every page costs the same as one fetch |
+| `hasdata_web_scraping_crawl_getCrawl` | The status of a crawl and a portion of its pages with their content. Free |
+| `hasdata_web_scraping_crawl_cancelCrawl` | Stops a running crawl. The pages it has scraped stay readable. Free |
 
-One tool. The cost depends on what you turn on, and the table is in [Pricing](#pricing-free-tier-and-limits).
+Fetch one page with the first tool, list the pages of a site with the second, and read many pages of a site with the crawl. Starting and cancelling a crawl are the only calls that are not read-only. What each one costs is in [Pricing](#pricing-free-tier-and-limits).
 
 ### Scrape web page
 
@@ -211,6 +217,42 @@ Fetch one URL.
 
 `aiExtractRules` describes the shape you want and lets a model fill it from the HTML. Each key is an output field, typed as `string`, `number`, `boolean`, `list` or `item` for a nested object.
 
+### List the pages of a website
+
+[`hasdata_web_scraping_map_mapWebsite`](https://docs.hasdata.com/apis/web-scraping-api/map?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp)
+
+Returns URLs and titles, not content. Use it to find the pricing page, the docs or the product pages before fetching them.
+
+| Parameter | Type | Required | Notes |
+| :--- | :--- | :--- | :--- |
+| `url` | string | yes | The website or page to map, or one of its sitemaps to read only that file |
+| `search` | string | | Keep only the URLs whose address or title contains this text |
+| `limit` | integer | | The most URLs to return, 5,000 by default. Set it, because a long list fills the agent's context |
+| `includeSubdomains` | boolean | | Return URLs on subdomains too |
+| `ignoreSitemap` | boolean | | Use only the links on pages |
+| `maxDepth` | integer | | How many links away to open pages and collect their links. Off by default |
+| `proxyCountry` | string | | Country of the proxy |
+
+> Leave `maxDepth` unset unless the site has no useful sitemap. It opens up to 100 pages, takes up to 5 minutes, and each opened page is charged on top of the 10 credits.
+
+### Crawl a website
+
+[`hasdata_web_scraping_crawl_startCrawl`](https://docs.hasdata.com/apis/web-scraping-api/crawl?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp)
+
+A crawl runs in the background. `startCrawl` returns an `id`, `getCrawl` returns the status and the pages scraped so far, and the crawl is over when `status` is `finished`, `cancelled` or `failed`.
+
+| Parameter | Type | Required | Notes |
+| :--- | :--- | :--- | :--- |
+| `url` | string | yes | The page to start from. Only links on the same site are followed |
+| `limit` | integer | | The most pages to visit. Set it to what you need, because every page the site answers is charged |
+| `maxDepth` | integer | | How many links away from the start page to go |
+| `includePaths` | array | | Follow only links whose path matches, such as `/blog/*` |
+| `excludePaths` | array | | Never follow links whose path matches. Wins over `includePaths` |
+
+It also takes `outputFormat`, `jsRendering`, `proxyType`, `proxyCountry` and the other page options of the fetch tool, applied to every page. The [parameter reference](https://docs.hasdata.com/apis/web-scraping-api/crawl?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp) lists them all.
+
+`getCrawl` takes the `id`, a `limit` and the `nextPageToken` of the previous response. Every page arrives with its whole content, so ask for about 5 pages at a time instead of the default 25.
+
 ## Prompts and resources
 
 The server ships one prompt, a ready-made workflow a client can offer instead of making the user compose a tool call.
@@ -219,10 +261,11 @@ The server ships one prompt, a ready-made workflow a client can offer instead of
 | --- | --- |
 | `scrape_web_page` | Fetch any public web page and summarize its content. |
 
-Alongside them the server exposes 2 resources, one per parameter whose accepted values are a fixed list. Reading one is cheaper than learning the vocabulary from a rejected call, and it costs no credits. Each URI is `hasdata://web_scraping/<parameter>`.
+Alongside them the server exposes 3 resources, one per parameter whose accepted values are a fixed list. Reading one is cheaper than learning the vocabulary from a rejected call, and it costs no credits. Each URI is `hasdata://web_scraping/<parameter>`.
 
 | Parameter | Values | What it selects |
 | --- | ---: | --- |
+| `outputFormat` | 3 | Formats a crawl returns each page in. |
 | `proxyType` | 2 | Type of proxy to use. |
 | `proxyCountry` | 13 | Optional proxy country code. |
 
@@ -282,7 +325,7 @@ Results that carry data also carry a `requestMetadata.id` worth quoting in suppo
 
 ## Pricing, free tier and limits
 
-The cost depends on two switches, and nothing else changes it.
+The cost of a page depends on two switches, and nothing else changes it. A crawl pays the same for each page the site answers. A map is 10 credits, plus the pages it opens when you set `maxDepth`.
 
 | | Datacenter proxy | Residential proxy |
 | :--- | :--- | :--- |
@@ -363,6 +406,7 @@ This tool points wherever you point it, which puts more on you than a site-speci
 - [Web Scraping API](https://hasdata.com/web-scraping-api?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp), the REST endpoint behind this tool
 - [Parameter reference](https://docs.hasdata.com/apis/web-scraping-api/api-params?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp)
 - [Request cost](https://docs.hasdata.com/apis/web-scraping-api/request-cost?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp)
+- [Map](https://docs.hasdata.com/apis/web-scraping-api/map?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp) and [Crawl](https://docs.hasdata.com/apis/web-scraping-api/crawl?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp)
 - [Structured data extraction](https://docs.hasdata.com/apis/web-scraping-api/features/structured-data-extraction?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp)
 - [MCP server documentation](https://docs.hasdata.com/mcp-server?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp)
 - [Pricing](https://hasdata.com/prices?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp)
@@ -379,7 +423,7 @@ npm install
 HASDATA_API_KEY=your_key_here npm test
 ```
 
-The tests in `test/` assert the tool contract, the part that can break without a commit here. They check that `?apis=web_scraping` returns the one expected tool, that its name has not changed, that it still requires `url` and carries a description, that the parameters this README documents are still in the schema, and that the key in use is actually accepted.
+The tests in `test/` assert the tool contract, the part that can break without a commit here. They check that `?apis=web_scraping` returns the five expected tools, that their names have not changed, that the ones that need a `url` or an `id` still require it, that each carries a description, that the parameters this README documents are still in the schema, and that the key in use is actually accepted.
 
 Two tests pin the output-format behaviour, because it is the part of this README a reader is most likely to be caught by and the part a refactor is most likely to change. One asks for markdown alone and asserts the content arrives as a string at the top level. The other asks for `json` with `extractRules` and asserts the extraction lands in `extractedData` inside `json`. Both run without rendering, so the pair costs 2 credits.
 
