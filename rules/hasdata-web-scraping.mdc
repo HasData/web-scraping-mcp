@@ -5,7 +5,9 @@ alwaysApply: false
 
 # Web Scraping through HasData
 
-One tool, `hasdata_web_scraping_web_scraping_scrapeWebPage`. Only `url` is required. A bare call returns `content`, `headers`, `statusCode` and `cookies`.
+Five tools. `hasdata_web_scraping_web_scraping_scrapeWebPage` fetches one page, `hasdata_web_scraping_map_mapWebsite` lists the URLs of a site, and `hasdata_web_scraping_crawl_startCrawl`, `_getCrawl` and `_cancelCrawl` read many pages of a site.
+
+The fetch tool requires only `url`. A bare call returns `content`, `headers`, `statusCode` and `cookies`.
 
 ## Rendering is on by default, and it is the expensive mode
 
@@ -40,6 +42,12 @@ Ask for exactly one non-json format and the body arrives as the envelope's `text
 `proxyCountry` is a closed list of US, UK, DE, IE, FR, IT, SE, BR, CA, JP, SG, IN and ID, and anything else is a rejected call.
 
 Concurrency is capped by plan, so a loop over many URLs meets a 429 before anything else. Back off and retry rather than widening the loop.
+
+## More than one page
+
+`mapWebsite` returns URLs and titles without content, for 10 credits. Set `limit`, because the default returns up to 5,000 URLs. Leave `maxDepth` unset unless the site has no useful sitemap: each page it opens is charged on top.
+
+`startCrawl` returns an `id` at once. Set `limit`, because every page the site answers is charged like one fetch, and set `jsRendering: false` for a static site. Then poll `getCrawl` with that `id` until `status` is `finished`, `cancelled` or `failed`. Each page carries its whole content, so ask for about 5 at a time and pass `pagination.nextPageToken` back for the next portion. `cancelCrawl` stops the spending and keeps the pages already scraped.
 
 ## Prompts and resources
 
