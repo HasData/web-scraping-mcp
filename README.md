@@ -2,6 +2,10 @@
 
 <!-- mcp-name: com.hasdata/web-scraping -->
 
+This server gives AI clients the [HasData Web Scraping API](https://hasdata.com/apis/web-scraping-api?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp).
+
+[Get an API key](https://app.hasdata.com/sign-up?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp) | [API documentation](https://docs.hasdata.com/apis/web-scraping-api/quickstart?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp)
+
 A hosted [Web Scraping MCP server](https://hasdata.com/mcp/web-scraping?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp&utm_content=readme-intro) that gives Claude, Cursor, Windsurf and any other MCP client tools for fetching any public web page, listing the pages of a website and crawling it. It goes out through managed proxies, renders JavaScript when a page needs it, and returns clean markdown, plain text, raw HTML or structured JSON, with nothing to host and no browser in your stack.
 
 This is the fallback for sites with no dedicated API. When a site does have one in the [HasData catalogue](https://docs.hasdata.com/mcp-server?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp), that tool returns parsed fields and this one returns a page.
