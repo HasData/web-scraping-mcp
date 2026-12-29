@@ -1,6 +1,6 @@
 // Tool contract test.
 //
-// The README promises one tool with a specific name and parameter set. The upstream list can
+// The README promises five tools with specific names and parameter sets. The upstream list can
 // change without a single commit here, and the README would start lying silently. These checks
 // catch that before a user does.
 //
@@ -20,7 +20,14 @@ const KEY = process.env.HASDATA_API_KEY;
 const TIMEOUT_MS = 45_000;
 
 const TOOL = 'hasdata_web_scraping_web_scraping_scrapeWebPage';
-const REQUIRED = ['url'];
+// Every tool the README lists, with the parameters it requires.
+const TOOLS = {
+    [TOOL]: ['url'],
+    hasdata_web_scraping_map_mapWebsite: ['url'],
+    hasdata_web_scraping_crawl_startCrawl: ['url'],
+    hasdata_web_scraping_crawl_getCrawl: ['id'],
+    hasdata_web_scraping_crawl_cancelCrawl: ['id'],
+};
 
 // Parameters the README documents by name.
 const PARAMS = [
@@ -123,24 +130,22 @@ function listTools() {
 
 const live = { skip: KEY ? false : 'HASDATA_API_KEY is not set, skipping the live checks' };
 
-test('apis=web_scraping exposes the documented tool and nothing else', live, async () => {
+test('apis=web_scraping exposes the documented tools and nothing else', live, async () => {
     const tools = await listTools();
-    const names = tools.map((t) => t.name).sort().join(', ');
-    assert.equal(tools.length, 1, `expected 1 tool, got ${tools.length}: ${names}`);
-    assert.equal(tools[0].name, TOOL, `the tool is now called ${tools[0].name}`);
+    const names = tools.map((t) => t.name).sort();
+    assert.deepEqual(names, Object.keys(TOOLS).sort(), `the tool list is now ${names.join(', ')}`);
 });
 
-test('the tool still requires a url and carries a description', live, async () => {
-    const [tool] = await listTools();
-    const required = tool.inputSchema?.required ?? [];
-    for (const param of REQUIRED) {
-        assert.ok(required.includes(param), `${TOOL} should require ${param}, declares: ${required.join(', ') || 'nothing'}`);
+test('every tool still requires its documented parameters and carries a description', live, async () => {
+    for (const tool of await listTools()) {
+        const required = tool.inputSchema?.required ?? [];
+        assert.deepEqual([...required].sort(), TOOLS[tool.name], `${tool.name} now requires: ${required.join(', ') || 'nothing'}`);
+        assert.ok((tool.description || '').trim().length > 20, `${tool.name} has an empty or near-empty description`);
     }
-    assert.ok((tool.description || '').trim().length > 20, `${TOOL} has an empty or near-empty description`);
 });
 
 test('the parameters the README documents are still in the schema', live, async () => {
-    const [tool] = await listTools();
+    const tool = (await listTools()).find((t) => t.name === TOOL);
     const props = tool.inputSchema?.properties ?? {};
     for (const param of PARAMS) {
         assert.ok(props[param], `${TOOL} no longer accepts ${param}`);
