@@ -403,7 +403,7 @@ This tool points wherever you point it, which puts more on you than a site-speci
 
 ## HasData links
 
-- [Web Scraping API](https://hasdata.com/web-scraping-api?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp), the REST endpoint behind this tool
+- [Web Scraping API](https://hasdata.com/apis/web-scraping-api?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp), the REST API behind these tools
 - [Parameter reference](https://docs.hasdata.com/apis/web-scraping-api/api-params?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp)
 - [Request cost](https://docs.hasdata.com/apis/web-scraping-api/request-cost?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp)
 - [Map](https://docs.hasdata.com/apis/web-scraping-api/map?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp) and [Crawl](https://docs.hasdata.com/apis/web-scraping-api/crawl?utm_source=github&utm_medium=syndication&utm_campaign=web-scraping-mcp)
